@@ -14,6 +14,16 @@ ui <- fluidPage(
   title = "EcoRoute India \U{2014} Eco-Friendly Route Optimizer",
   tags$head(
     tags$link(rel = "stylesheet", href = "styles.css"),
+    # Pressing Enter in the login or sign-up form clicks its button. The
+    # change event sends the typed value to Shiny right away, before the click.
+    tags$script(HTML("
+      $(document).on('keydown', '.auth-form input', function(e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        $(this).trigger('change');
+        $(this).closest('.auth-form').find('.btn-auth-pill').trigger('click');
+      });
+    ")),
     tags$link(
       rel  = "stylesheet",
       href = "https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap"
