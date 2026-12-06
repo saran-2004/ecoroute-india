@@ -4,9 +4,10 @@
 # Safe to re-run — exits early if users already exist.
 #
 # Usage:
-#   Rscript seed.R
+#   Run the app once first (it creates the tables), then from the project root:
+#   Rscript backend/seed.R
 #   — or from within a running R session —
-#   source("seed.R")
+#   source("backend/seed.R")
 # =============================================================================
 
 library(DBI)
@@ -21,8 +22,7 @@ existing <- dbGetQuery(con, "SELECT COUNT(*) AS n FROM users")$n
 if (existing > 0) {
   message(sprintf("[SEED] Database already has %d users — skipping seed.", existing))
   dbDisconnect(con)
-  quit(save = "no")
-}
+} else {
 
 message("[SEED] Seeding users...")
 
@@ -182,3 +182,4 @@ message("[SEED] User scores updated from routes")
 
 dbDisconnect(con)
 message("[SEED] Done ✓")
+}
