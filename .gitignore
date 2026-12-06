@@ -1,0 +1,9 @@
+# R session and IDE files (can contain secrets such as API keys)
+.Rhistory
+.RData
+.Rproj.user/
+.Renviron
+
+# OS clutter
+.DS_Store
+Thumbs.db

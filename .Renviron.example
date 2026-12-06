@@ -1,0 +1,5 @@
+# Copy this file to .Renviron (in the project folder or your home folder)
+# and paste your OpenRouteService key. Get one free at
+# https://openrouteservice.org/dev/#/signup
+# Restart R after editing. Never commit the real .Renviron.
+ORS_KEY=your-openrouteservice-key-here
