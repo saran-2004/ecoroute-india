@@ -81,7 +81,8 @@ tabRouteServer <- function(input, output, session, session_state) {
   # Base map
   output$india_map <- renderLeaflet({
     leaflet() %>%
-      addProviderTiles(providers$CartoDB.Positron) %>%
+      # OpenStreetMap tiles need no key (CARTO basemaps now require one)
+      addTiles() %>%
       setView(lng = INDIA_CENTER[2], lat = INDIA_CENTER[1], zoom = INDIA_ZOOM) %>%
       setMaxBounds(
         lng1 = INDIA_LNG_MIN, lat1 = INDIA_LAT_MIN,
