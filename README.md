@@ -1,89 +1,115 @@
 # EcoRoute India — Eco-Friendly Route Optimizer
 
-A production-quality R Shiny web application that helps users find eco-friendly
-travel routes across India, track their carbon offset, and compete on a
-sustainability leaderboard.
+An R Shiny web app that helps people find greener car routes across India,
+see the CO₂ each route would emit, and earn points on a sustainability
+leaderboard.
 
 ---
 
 ## How to Run
 
-### 1. Install Required Packages
+### 1. Install the required packages
 
 ```r
 install.packages(c(
   "shiny", "leaflet", "DT", "shinycssloaders",
-  "randomForest", "DBI", "RSQLite", "httr", "jsonlite"
+  "randomForest", "DBI", "RSQLite", "httr", "jsonlite", "sodium"
 ))
 ```
 
-### 2. Launch the App
+### 2. Add your OpenRouteService key
 
-```r
-shiny::runApp("EcoFriendlyRouteOptimizer_India")
+Routing uses [OpenRouteService](https://openrouteservice.org/dev/#/signup)
+(free key). Copy `.Renviron.example` to `.Renviron`, paste your key, and
+restart R:
+
+```
+ORS_KEY=your-openrouteservice-key-here
 ```
 
-Or open `app.R` in RStudio and click **Run App**.
+`.Renviron` is git-ignored. Never paste the key into code or the R console
+history. Without a key the app still runs, but distances fall back to a
+straight-line estimate and no route line is drawn.
 
-### 3. Demo Credentials
+### 3. Launch the app
 
-| Username       | Password  |
-|----------------|-----------|
-| demo_user      | demo123   |
-| delhi_commuter | pass1     |
-| mumbai_green   | pass2     |
-| bangalore_eco  | pass3     |
+Open the project in RStudio and click **Run App** on `app.R`, or:
+
+```r
+shiny::runApp()
+```
+
+### 4. Demo accounts
+
+`ecoroute.db` ships with demo users and trips. To rebuild it, delete the
+file, run the app once (it creates the tables), then run
+`Rscript backend/seed.R` from the project root.
+
+| Username       | Password |
+|----------------|----------|
+| demo_user      | demo123  |
+| delhi_commuter | pass1    |
+| mumbai_green   | pass2    |
+| bangalore_eco  | pass3    |
+| pune_rider     | pass4    |
+| chennai_metro  | pass5    |
 
 ---
 
 ## Project Structure
 
 ```
-EcoFriendlyRouteOptimizer_India/
-├── app.R                      # Entry point: UI + Server routing
-├── global.R                   # DB setup, geocoding, OSRM, ML prediction
-├── ecoroute.db                # SQLite database (auto-created on first run)
-├── co2_model.rds              # Trained Random Forest model
-├── model_metrics.rds          # RMSE metrics for LM vs RF
-├── train_co2_model.R          # Model training script
-├── vehicle_emission_dataset.csv
+├── app.R                  # Entry point: UI + page routing (login / signup / dashboard)
+├── global.R               # Loads packages, the CO2 model, and sources backend + modules
+├── backend/
+│   ├── config.R           # India bounds, vehicle options, vehicle → model mapping
+│   ├── db.R               # SQLite schema and query helpers (sodium-hashed passwords)
+│   ├── geocoding.R        # Nominatim place search, limited to India
+│   ├── ors.R              # OpenRouteService routing + straight-line fallback
+│   ├── emissions.R        # Random Forest CO2 prediction (g/km)
+│   ├── routes.R           # Builds fastest / shortest / eco routes
+│   ├── scoring.R          # Route + vehicle score (−10 to +10)
+│   └── seed.R             # Demo users and trips
 ├── modules/
-│   ├── login_module.R         # Login UI & server
-│   ├── signup_module.R        # Signup UI & server
-│   └── dashboard_module.R     # Full dashboard: map, routes, history, leaderboard
-└── www/
-    ├── styles.css
-    └── feature_importance.png
+│   ├── login_module.R
+│   ├── signup_module.R
+│   ├── dashboard_module.R # Top bar + tabs
+│   ├── tab_route.R        # Plan a trip, map, choose and save a route
+│   ├── tab_history.R      # Your past trips
+│   └── tab_leaderboard.R  # Everyone's total score
+├── basemodel.R            # Trains the Random Forest, writes base_model.rds + plots/
+├── base_model.rds         # Trained model used by the app
+├── CO2_Emissions.csv      # Training data (vehicle fuel use and CO2)
+├── ecoroute.db            # SQLite database
+├── plots/                 # Model charts and metrics report
+└── www/                   # CSS, logo, backgrounds
 ```
 
 ---
 
-## What's Implemented
+## How It Works
 
-### SQLite Database (`ecoroute.db`)
-Two tables:
-- **`users`** — username, password, trees_saved. Auto-seeded with demo accounts.
-- **`routes`** — full trip history per user (origin, destination, vehicle, CO₂, trees, timestamp).
+1. **Find places**: `geocode_location()` asks Nominatim (OpenStreetMap) for
+   each place, limited to India.
+2. **Get routes**: `ors_route()` asks OpenRouteService for the *fastest*,
+   *shortest* and *recommended* routes, with road-type info used to guess
+   highway vs. city driving.
+3. **Predict CO₂**: a Random Forest trained on `CO2_Emissions.csv` predicts
+   g/km from engine size, cylinders, fuel type, fuel use, vehicle class and
+   transmission (test RMSE ≈ 4 g/km, R² ≈ 0.995; see `plots/model_metrics.txt`).
+4. **Pick the eco route**: whichever of the three has the lowest predicted CO₂.
+5. **Score**: up to ±5 for how close your route is to the eco route, plus up to
+   ±5 for how clean your vehicle is. Saved trips add to your leaderboard total.
 
-The leaderboard is a live query on `users ORDER BY trees_saved DESC` — no separate table needed.
+### Database
 
-### Real Geocoding (Nominatim)
-`geocode_location()` calls the Nominatim OpenStreetMap API with `countrycodes=IN`
-so only Indian locations are accepted.
-
-### Real Routing (OSRM)
-`osrm_route()` calls the public OSRM demo server to get actual road distance,
-duration, and a full polyline drawn on the Leaflet map.
-Falls back to haversine estimation if OSRM is unreachable.
-
-### ML Emission Prediction
-Random Forest model trained on `vehicle_emission_dataset.csv` predicts base CO₂.
-Vehicle-type calibration multipliers (DEFRA-informed) ensure EVs emit significantly
-less than petrol/diesel vehicles. Driving style adds a final ±15% adjustment.
+- **`users`**: username, hashed password, total score.
+- **`routes`**: every saved trip (origin, destination, vehicle, route type,
+  distance, duration, CO₂, points, time).
 
 ---
 
 ## Design
 
-Colour palette: Sage · Terracotta · Cream · Dusty Teal · Warm Coral  
+Colour palette: Sage · Terracotta · Cream · Dusty Teal · Warm Coral
 Typography: DM Serif Display (headings) + DM Sans (body)
