@@ -11,7 +11,7 @@ predict_emissions_ml <- function(distance, vehicle_type, fuel_type,
   mapped <- VEHICLE_MAP[[key]]
   
   if (is.null(mapped)) {
-    message(sprintf("[ML] Unknown vehicle key '%s' — falling back to Sedan|Petrol", key))
+    message(sprintf("[ML] Unknown vehicle key '%s' \U{2014} falling back to Sedan|Petrol", key))
     mapped <- VEHICLE_MAP[["Sedan|Petrol"]]
   }
   
@@ -66,12 +66,12 @@ predict_emissions_ml <- function(distance, vehicle_type, fuel_type,
   co2_g_per_km <- tryCatch(
     as.numeric(predict(co2_model, new_data)),
     error = function(e) {
-      message(sprintf("[ML] Prediction error — %s — using fallback 180 g/km", e$message))
+      message(sprintf("[ML] Prediction error \U{2014} %s \U{2014} using fallback 180 g/km", e$message))
       180
     }
   )
   
-  message(sprintf("[ML] Result — %.1f g/km → %.3f kg for %.1f km",
+  message(sprintf("[ML] Result \U{2014} %.1f g/km \U{2192} %.3f kg for %.1f km",
                   co2_g_per_km, (co2_g_per_km / 1000) * distance, distance))
   
   list(

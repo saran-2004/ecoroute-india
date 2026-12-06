@@ -25,7 +25,7 @@ tabLeaderboardUI <- function(ns) {
 tabLeaderboardServer <- function(input, output, session, session_state) {
   
   output$leaderboard_table <- renderDT({
-    session_state$score  # reactive dependency — refreshes when score changes
+    session_state$score  # reactive dependency \U{2014} refreshes when score changes
     
     df <- db_get_leaderboard()
     

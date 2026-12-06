@@ -57,7 +57,7 @@ ors_route <- function(origin_lng, origin_lat, dest_lng, dest_lat,
                       preference = "fastest") {
   key <- Sys.getenv("ORS_KEY")
   if (nchar(key) == 0) {
-    message("[ORS] No API key found — falling back to Haversine")
+    message("[ORS] No API key found \U{2014} falling back to Haversine")
     return(NULL)
   }
   
@@ -79,7 +79,7 @@ ors_route <- function(origin_lng, origin_lat, dest_lng, dest_lat,
       timeout(15)
     )
     if (status_code(res) != 200) {
-      message(sprintf("[ORS] '%s' failed — HTTP %d", preference, status_code(res)))
+      message(sprintf("[ORS] '%s' failed \U{2014} HTTP %d", preference, status_code(res)))
       return(NULL)
     }
     data     <- fromJSON(rawToChar(res$content), simplifyVector = FALSE)
@@ -96,7 +96,7 @@ ors_route <- function(origin_lng, origin_lat, dest_lng, dest_lat,
     coord_mat    <- do.call(rbind, lapply(coords, function(c) c(c[[1]], c[[2]])))
     road_profile <- parse_waytype(feat$properties$extras)
     
-    message(sprintf("[ORS] '%s' OK — %.1f km, %d min, road=%s, traffic=%s",
+    message(sprintf("[ORS] '%s' OK \U{2014} %.1f km, %d min, road=%s, traffic=%s",
                     preference,
                     round(distance_km, 1),
                     round(duration_s / 60, 0),
@@ -111,7 +111,7 @@ ors_route <- function(origin_lng, origin_lat, dest_lng, dest_lat,
       found        = TRUE
     )
   }, error = function(e) {
-    message(sprintf("[ORS] '%s' error — %s", preference, e$message))
+    message(sprintf("[ORS] '%s' error \U{2014} %s", preference, e$message))
     NULL
   })
 }

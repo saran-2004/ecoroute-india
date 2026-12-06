@@ -11,7 +11,7 @@ source("modules/dashboard_module.R")
 # UI
 # =============================================================================
 ui <- fluidPage(
-  title = "EcoRoute India — Eco-Friendly Route Optimizer",
+  title = "EcoRoute India \U{2014} Eco-Friendly Route Optimizer",
   tags$head(
     tags$link(rel = "stylesheet", href = "styles.css"),
     tags$link(
@@ -30,7 +30,7 @@ server <- function(input, output, session) {
   session_state <- reactiveValues(
     logged_in = FALSE,
     username  = NULL,
-    score     = 0L,       # ← was missing, causes issues in dashboard
+    score     = 0L,       # \U{2190} was missing, causes issues in dashboard
     page      = "login"
   )
   

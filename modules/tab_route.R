@@ -109,7 +109,7 @@ tabRouteServer <- function(input, output, session, session_state) {
                      opacity = if (is_focus) 0.9 else 0.5,
                      # stop a line click from also counting as a map click
                      options = pathOptions(bubblingMouseEvents = FALSE),
-                     label   = sprintf("%s — %s km, %s min (click to choose)",
+                     label   = sprintf("%s \U{2014} %s km, %s min (click to choose)",
                                        r$label, r$distance, r$duration),
                      highlightOptions = highlightOptions(weight = 8, opacity = 1,
                                                          bringToFront = TRUE))
@@ -218,7 +218,7 @@ tabRouteServer <- function(input, output, session, session_state) {
         og, dg,
         input$vehicle_type,
         input$fuel_type,
-        input$transmission   # ✅ passed
+        input$transmission   # \U{2705} passed
       )
       route_data(routes)
       
@@ -297,7 +297,7 @@ tabRouteServer <- function(input, output, session, session_state) {
     
     div(class = "route-action-bar",
         actionButton(ns("reached_btn"),
-                     paste0("\u2713 I've Arrived — Save ", score_label),
+                     paste0("\u2713 I've Arrived \U{2014} Save ", score_label),
                      class = "btn-reached"),
         actionButton(ns("cancel_route_btn"), "Cancel", class = "btn-cancel-route")
     )

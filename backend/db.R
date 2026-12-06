@@ -71,7 +71,7 @@ db_create_user <- function(username, password) {
     message(sprintf("[DB] New user created: '%s'", username))
     TRUE
   }, error = function(e) {
-    message(sprintf("[DB] Failed to create user '%s' — %s", username, e$message))
+    message(sprintf("[DB] Failed to create user '%s' \U{2014} %s", username, e$message))
     dbDisconnect(con)
     FALSE
   })
@@ -80,14 +80,14 @@ db_create_user <- function(username, password) {
 db_verify_password <- function(username, password) {
   user <- db_get_user(username)
   if (is.null(user)) {
-    message(sprintf("[DB] Login failed — user '%s' not found", username))
+    message(sprintf("[DB] Login failed \U{2014} user '%s' not found", username))
     return(FALSE)
   }
   result <- tryCatch(password_verify(user$password, password), error = function(e) FALSE)
   if (result) {
-    message(sprintf("[DB] Login OK — '%s'", username))
+    message(sprintf("[DB] Login OK \U{2014} '%s'", username))
   } else {
-    message(sprintf("[DB] Login failed — wrong password for '%s'", username))
+    message(sprintf("[DB] Login failed \U{2014} wrong password for '%s'", username))
   }
   result
 }
@@ -105,7 +105,7 @@ db_save_route <- function(username, origin, destination,
                           vehicle_type, fuel_type, route_type,
                           distance_km, duration_min, co2_kg, score))
   dbDisconnect(con)
-  message(sprintf("[DB] Route saved for '%s' — %s, %.1f km, %.3f kg CO2, %+d pts",
+  message(sprintf("[DB] Route saved for '%s' \U{2014} %s, %.1f km, %.3f kg CO2, %+d pts",
                   username, route_type, distance_km, co2_kg, score))
 }
 
@@ -115,7 +115,7 @@ db_update_score <- function(username, add_score) {
             "UPDATE users SET score = score + ? WHERE username = ?",
             params = list(add_score, username))
   dbDisconnect(con)
-  message(sprintf("[DB] Score updated for '%s' — %+d pts", username, add_score))
+  message(sprintf("[DB] Score updated for '%s' \U{2014} %+d pts", username, add_score))
 }
 
 db_get_user_routes <- function(username) {

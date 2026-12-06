@@ -20,7 +20,7 @@ con     <- dbConnect(RSQLite::SQLite(), db_path)
 # Guard: don't seed if users already exist
 existing <- dbGetQuery(con, "SELECT COUNT(*) AS n FROM users")$n
 if (existing > 0) {
-  message(sprintf("[SEED] Database already has %d users — skipping seed.", existing))
+  message(sprintf("[SEED] Database already has %d users \U{2014} skipping seed.", existing))
   dbDisconnect(con)
 } else {
 
@@ -181,5 +181,5 @@ dbExecute(con, "
 message("[SEED] User scores updated from routes")
 
 dbDisconnect(con)
-message("[SEED] Done ✓")
+message("[SEED] Done \U{2713}")
 }

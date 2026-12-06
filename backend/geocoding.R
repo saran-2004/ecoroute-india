@@ -36,7 +36,7 @@ geocode_location <- function(place_text) {
       add_headers(`User-Agent` = "EcoRouteIndia/1.0 (shiny-app)")
     )
     if (status_code(res) != 200) {
-      message(sprintf("[GEO] Failed — HTTP %d", status_code(res)))
+      message(sprintf("[GEO] Failed \U{2014} HTTP %d", status_code(res)))
       return(list(found = FALSE))
     }
     results <- content(res, as = "parsed")
@@ -52,10 +52,10 @@ geocode_location <- function(place_text) {
       message(sprintf("[GEO] Result outside India bounds (%.4f, %.4f)", lat, lng))
       return(list(found = FALSE))
     }
-    message(sprintf("[GEO] Found: %.4f, %.4f — %s", lat, lng, r$display_name))
+    message(sprintf("[GEO] Found: %.4f, %.4f \U{2014} %s", lat, lng, r$display_name))
     list(lat = lat, lng = lng, found = TRUE, display_name = r$display_name)
   }, error = function(e) {
-    message(sprintf("[GEO] Error — %s", e$message))
+    message(sprintf("[GEO] Error \U{2014} %s", e$message))
     list(found = FALSE)
   })
 }

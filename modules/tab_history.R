@@ -24,7 +24,7 @@ tabHistoryUI <- function(ns) {
 tabHistoryServer <- function(input, output, session, session_state) {
   
   output$past_routes_table <- renderDT({
-    session_state$score  # reactive dependency — refreshes after a trip is saved
+    session_state$score  # reactive dependency \U{2014} refreshes after a trip is saved
     
     df <- db_get_user_routes(session_state$username)
     

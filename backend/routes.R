@@ -107,14 +107,14 @@ generate_routes <- function(origin_geo, dest_geo, vehicle_type, fuel_type, trans
       }
     } else if (length(my_roles) == 3) {
       label <- "Best Route (Fastest, Shortest & Greenest)"
-      desc  <- sprintf("Beats the other %d road option(s) on time, distance and CO₂ (~%d km/h avg)",
+      desc  <- sprintf("Beats the other %d road option(s) on time, distance and CO\U{2082} (~%d km/h avg)",
                        length(cands) - 1, spd)
     } else {
       label <- paste(paste(role_names[my_roles], collapse = " & "), "Route")
       desc  <- switch(type,
-        eco      = sprintf("Lowest CO₂ of the %d routes found (~%d km/h avg) — best for the environment",
+        eco      = sprintf("Lowest CO\U{2082} of the %d routes found (~%d km/h avg) \U{2014} best for the environment",
                            length(cands), spd),
-        fastest  = sprintf("Quickest road (~%d km/h avg) — gets you there soonest", spd),
+        fastest  = sprintf("Quickest road (~%d km/h avg) \U{2014} gets you there soonest", spd),
         shortest = sprintf("Fewest kilometres (~%d km/h avg)", spd)
       )
     }
@@ -145,7 +145,7 @@ generate_routes <- function(origin_geo, dest_geo, vehicle_type, fuel_type, trans
     pred <- preds[[idx]]
     routes[[length(routes) + 1]] <- list(
       label        = "Alternative Route",
-      desc         = sprintf("A different road (~%d km/h avg): %+d min and %+.1f kg CO₂ compared with the best option",
+      desc         = sprintf("A different road (~%d km/h avg): %+d min and %+.1f kg CO\U{2082} compared with the best option",
                              raw$road_profile$speed,
                              as.integer(raw$duration_min - best_min),
                              pred$co2_kg - eco_co2),
