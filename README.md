@@ -54,6 +54,22 @@ file, run the app once (it creates the tables), then run
 | pune_rider     | pass4    |
 | chennai_metro  | pass5    |
 
+### 5. Deploy (Posit Connect Cloud, free)
+
+1. Make a free account at [connect.posit.cloud](https://connect.posit.cloud).
+2. In R, from the project folder:
+   ```r
+   install.packages("rsconnect")
+   rsconnect::connectCloudUser()   # sign in once in the browser
+   source("deploy.R")              # publishes only the files the app needs
+   ```
+3. In the app's settings on Connect Cloud, add a secret variable
+   `ORS_KEY` with your OpenRouteService key, then republish.
+
+The SQLite database is copied up with the app. Accounts and trips created on
+the live site may be lost when the app is republished or restarted, so treat
+the hosted copy as a demo until the data moves to a hosted database.
+
 ---
 
 ## Project Structure
