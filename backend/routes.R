@@ -21,24 +21,33 @@ generate_routes <- function(origin_geo, dest_geo, vehicle_type, fuel_type, trans
   
   # -------------------------------------------------------------------------
   
-  # 1. Fetch three routes from ORS
-  
+  # 1. Fetch three routes: ORS if ORS_KEY is set, else OSRM (no key),
+  #    else a straight-line (Haversine) estimate
+
   # -------------------------------------------------------------------------
-  
-  message("\n[ROUTES] Step 1 — Fetching routes from ORS")
-  
-  fetch_or_fallback <- function(preference) {
-    raw <- ors_route(olng, olat, dlng, dlat, preference = preference)
-    if (is.null(raw)) {
-      message(sprintf("[ROUTES] %s — ORS failed, using Haversine fallback", preference))
-      raw <- haversine_fallback(origin_geo, dest_geo)
-    }
-    raw
+
+  message("\n[ROUTES] Step 1 — Fetching routes")
+
+  route_set <- NULL
+  if (nchar(Sys.getenv("ORS_KEY")) > 0) {
+    ors_set <- lapply(c(fastest = "fastest", shortest = "shortest",
+                        recommended = "recommended"),
+                      function(p) ors_route(olng, olat, dlng, dlat, preference = p))
+    if (!any(vapply(ors_set, is.null, logical(1)))) route_set <- ors_set
+    else message("[ROUTES] ORS failed — trying OSRM")
   }
-  
-  fastest_raw     <- fetch_or_fallback("fastest")
-  shortest_raw    <- fetch_or_fallback("shortest")
-  recommended_raw <- fetch_or_fallback("recommended")
+  if (is.null(route_set)) {
+    route_set <- osrm_route_set(olng, olat, dlng, dlat)
+  }
+  if (is.null(route_set)) {
+    message("[ROUTES] OSRM failed — using Haversine fallback")
+    hv <- haversine_fallback(origin_geo, dest_geo)
+    route_set <- list(fastest = hv, shortest = hv, recommended = hv)
+  }
+
+  fastest_raw     <- route_set$fastest
+  shortest_raw    <- route_set$shortest
+  recommended_raw <- route_set$recommended
   
   # -------------------------------------------------------------------------
   

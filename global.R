@@ -30,6 +30,7 @@ source("backend/scoring.R")    # calculate_score and helpers        (needs: conf
 source("backend/db.R")         # init_db(), get_con(), db_* helpers (needs: —)
 source("backend/geocoding.R")  # geocode_location()                 (needs: config)
 source("backend/ors.R")        # ors_route(), haversine_fallback()  (needs: —)
+source("backend/osrm.R")       # osrm_route_set()                   (needs: —)
 source("backend/emissions.R")  # predict_emissions_ml()             (needs: config, co2_model)
 source("backend/routes.R")     # generate_routes()                  (needs: ors, emissions, scoring)
 

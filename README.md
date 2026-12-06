@@ -17,19 +17,25 @@ install.packages(c(
 ))
 ```
 
-### 2. Add your OpenRouteService key
+### 2. Routing (no key needed)
 
-Routing uses [OpenRouteService](https://openrouteservice.org/dev/#/signup)
-(free key). Copy `.Renviron.example` to `.Renviron`, paste your key, and
-restart R:
+Routes come from the public [OSRM](https://project-osrm.org/) server, which
+needs no API key. It is a free demo server meant for light use, so it can be
+slow or briefly unavailable; if it fails, distances fall back to a
+straight-line estimate and no route line is drawn. To use your own OSRM
+server, set `OSRM_URL` in `.Renviron`.
+
+**Optional:** if you have an [OpenRouteService](https://openrouteservice.org/dev/#/signup)
+key, copy `.Renviron.example` to `.Renviron`, paste the key, and restart R.
+The app then uses ORS first (it gives real road-type data) and OSRM only if
+ORS fails:
 
 ```
 ORS_KEY=your-openrouteservice-key-here
 ```
 
 `.Renviron` is git-ignored. Never paste the key into code or the R console
-history. Without a key the app still runs, but distances fall back to a
-straight-line estimate and no route line is drawn.
+history.
 
 ### 3. Launch the app
 
@@ -63,8 +69,9 @@ file, run the app once (it creates the tables), then run
    rsconnect::connectCloudUser()   # sign in once in the browser
    source("deploy.R")              # publishes only the files the app needs
    ```
-3. In the app's settings on Connect Cloud, add a secret variable
-   `ORS_KEY` with your OpenRouteService key, then republish.
+3. Optional: in the app's settings on Connect Cloud, add a secret variable
+   `ORS_KEY` with your OpenRouteService key, then republish. Without it the
+   app routes with OSRM.
 
 The SQLite database is copied up with the app. Accounts and trips created on
 the live site may be lost when the app is republished or restarted, so treat
@@ -81,7 +88,8 @@ the hosted copy as a demo until the data moves to a hosted database.
 │   ├── config.R           # India bounds, vehicle options, vehicle → model mapping
 │   ├── db.R               # SQLite schema and query helpers (sodium-hashed passwords)
 │   ├── geocoding.R        # Nominatim place search, limited to India
-│   ├── ors.R              # OpenRouteService routing + straight-line fallback
+│   ├── osrm.R             # OSRM routing (default, no key)
+│   ├── ors.R              # Optional OpenRouteService routing + straight-line fallback
 │   ├── emissions.R        # Random Forest CO2 prediction (g/km)
 │   ├── routes.R           # Builds fastest / shortest / eco routes
 │   ├── scoring.R          # Route + vehicle score (−10 to +10)
@@ -107,9 +115,11 @@ the hosted copy as a demo until the data moves to a hosted database.
 
 1. **Find places**: `geocode_location()` asks Nominatim (OpenStreetMap) for
    each place, limited to India.
-2. **Get routes**: `ors_route()` asks OpenRouteService for the *fastest*,
-   *shortest* and *recommended* routes, with road-type info used to guess
-   highway vs. city driving.
+2. **Get routes**: `osrm_route_set()` asks OSRM for up to three alternative
+   roads and picks the *fastest*, *shortest* and *recommended* ones. Highway
+   vs. city driving is estimated from each route's average speed. If
+   `ORS_KEY` is set, OpenRouteService is tried first and its road-type data
+   is used instead. If both fail, a straight-line estimate is used.
 3. **Predict CO₂**: a Random Forest trained on `CO2_Emissions.csv` predicts
    g/km from engine size, cylinders, fuel type, fuel use, vehicle class and
    transmission (test RMSE ≈ 4 g/km, R² ≈ 0.995; see `plots/model_metrics.txt`).

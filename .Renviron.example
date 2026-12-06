@@ -1,5 +1,6 @@
-# Copy this file to .Renviron (in the project folder or your home folder)
-# and paste your OpenRouteService key. Get one free at
+# Optional. The app routes with the free OSRM server and needs no key.
+# To use OpenRouteService instead, copy this file to .Renviron (in the project
+# folder or your home folder) and paste your key. Get one free at
 # https://openrouteservice.org/dev/#/signup
 # Restart R after editing. Never commit the real .Renviron.
 ORS_KEY=your-openrouteservice-key-here

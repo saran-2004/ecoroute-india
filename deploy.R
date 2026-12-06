@@ -8,9 +8,9 @@
 # Then each time you want to publish:
 #   source("deploy.R")
 #
-# After the first publish, open the app's Settings in Connect Cloud and add a
-# secret variable named ORS_KEY with your OpenRouteService key, then republish
-# (or restart) so the app picks it up.
+# Routing uses the free OSRM server, so no key is needed. Optional: to use
+# OpenRouteService instead, add a secret variable named ORS_KEY in the app's
+# Settings in Connect Cloud, then republish (or restart).
 # =============================================================================
 
 # Only the files the running app needs. Training data, the training script,
