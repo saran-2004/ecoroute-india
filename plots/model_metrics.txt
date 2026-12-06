@@ -1,0 +1,124 @@
+============================================================= 
+ EcoRoute India — Model Training Report 
+ Generated: 2026-03-29 19:42:13 
+============================================================= 
+ 
+--- Dataset --- 
+Total rows : 7385 
+Total cols : 12 
+ 
+--- Fuel Type Counts --- 
+  X                    3637 
+  Z                    3202 
+  E                    370 
+  D                    175 
+  N                    1 
+ 
+--- Vehicle Class Counts --- 
+  SUV - SMALL                              1217 
+  MID-SIZE                                 1133 
+  COMPACT                                  1022 
+  SUV - STANDARD                           735 
+  FULL-SIZE                                639 
+  SUBCOMPACT                               606 
+  PICKUP TRUCK - STANDARD                  538 
+  TWO-SEATER                               460 
+  MINICOMPACT                              326 
+  STATION WAGON - SMALL                    252 
+  PICKUP TRUCK - SMALL                     159 
+  MINIVAN                                  80 
+  SPECIAL PURPOSE VEHICLE                  77 
+  VAN - PASSENGER                          66 
+  STATION WAGON - MID-SIZE                 53 
+  VAN - CARGO                              22 
+ 
+--- CO2 Emissions Summary (g/km) --- 
+  Min    : 96.0 
+  Q1     : 208.0 
+  Median : 246.0 
+  Mean   : 250.6 
+  Q3     : 288.0 
+  Max    : 522.0 
+ 
+--- Train / Test Split --- 
+  Train rows     : 5908 (80%) 
+  Test  rows     : 1477 (20%) 
+  Train CO2 mean : 251.0 g/km 
+  Test  CO2 mean : 249.0 g/km 
+ 
+--- Final Model Configuration --- 
+  Algorithm     : Random Forest (regression) 
+  ntree         : 200 
+  Features used : Engine.Size, Cylinders, Fuel.Type, 
+                  Fuel.Consumption.Comb, Vehicle.Class, Transmission.Type 
+  Random seed   : 123 
+ 
+--- Baseline Model (WITHOUT Transmission.Type — comparison only) --- 
+ 
+--- Final Model Performance --- 
+                            Train      Test       
+  RMSE (g/km)               3.108      3.974      
+  MAE  (g/km)               2.103      2.6        
+  R²                       0.9972     0.9952     
+  Overfitting ratio         1.279 
+ 
+--- Overfitting Assessment --- 
+  ✓ Good — ratio < 1.5, acceptable overfitting 
+ 
+--- CO2 Range Context --- 
+  Full dataset range : 96 - 522 g/km 
+  App vehicle range  : ~148 - 268 g/km (Hybrid Hatchback to Diesel MUV) 
+  RMSE as % of range : 0.9% 
+  RMSE as % of mean  : 1.6% 
+ 
+--- Model Comparison (With vs Without Transmission.Type) --- 
+                                 With       Without    
+  RMSE (g/km)                    3.974      11.493     
+  MAE  (g/km)                    2.600      8.069      
+  R²                            0.9952     0.9599     
+ 
+  RMSE improvement by adding Transmission: 65.42% 
+  ✓ Transmission.Type retained in final model — significant improvement 
+ 
+--- Feature Importance (Final Model — WITH Transmission.Type) --- 
+  Feature                          IncNodePurity    Share 
+  -------                          -------------    ----- 
+  Fuel.Consumption.Comb                  9289378    46.0% 
+  Engine.Size                            5051838    25.0% 
+  Cylinders                              3038325    15.1% 
+  Vehicle.Class                          1406109     7.0% 
+  Transmission.Type                       925640     4.6% 
+  Fuel.Type                               468349     2.3% 
+ 
+--- Feature Importance (Baseline — WITHOUT Transmission.Type) --- 
+  Feature                          IncNodePurity    Share 
+  -------                          -------------    ----- 
+  Fuel.Consumption.Comb                  6733787    36.7% 
+  Engine.Size                            4805463    26.2% 
+  Cylinders                              3868025    21.1% 
+  Vehicle.Class                          2217057    12.1% 
+  Fuel.Type                               733868     4.0% 
+ 
+--- Residual Analysis (Test Set — Final Model) --- 
+  Mean residual    : +0.055 g/km (should be ~0) 
+  SD of residuals  : 3.975 g/km 
+  Max over-pred    : +43.7 g/km 
+  Max under-pred   : -22.3 g/km 
+  % within ±5 g/km : 87.6% 
+  % within ±10 g/km: 97.4% 
+ 
+--- Model Saved --- 
+  File : base_model.rds 
+  Size : 2932.3 KB 
+ 
+--- global.R Note --- 
+  Transmission.Type IS included in this model — ensure it is present 
+  in new_data inside predict_emissions_ml() in global.R 
+  Check factor levels: print(readRDS('base_model.rds')$forest$xlevels) 
+ 
+============================================================= 
+ Report complete 
+ Plots   → plots/ 
+ Metrics → plots/model_metrics.txt 
+ Model   → base_model.rds 
+============================================================= 
