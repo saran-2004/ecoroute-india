@@ -52,7 +52,7 @@ loginServer <- function(id, session_state) {
       }
       session_state$logged_in   <- TRUE
       session_state$username    <- uname
-      session_state$trees_saved <- user_record$trees_saved
+      session_state$score       <- as.integer(user_record$score)
       session_state$page        <- "dashboard"
       showNotification(
         paste0("Welcome back, ", uname, "!"),
