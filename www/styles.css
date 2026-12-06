@@ -999,3 +999,11 @@ table.eco-table.dataTable tbody tr:nth-child(3) td:first-child { color: var(--co
    -------------------------------------------------------------------------- */
 .tab-content-wrapper { padding-top: 0; }
 .shiny-spinner-output-container { min-height: 100px; }
+/* Alternative road options */
+.route-card-alt1::before, .route-card-alt2::before { background: linear-gradient(90deg, #5B8A9A, #8FB3BF); }
+.route-card-alt1 .route-icon, .route-card-alt2 .route-icon { background: linear-gradient(135deg, #3F6E7E, #5B8A9A); }
+.route-card-alt1.route-card-selected, .route-card-alt2.route-card-selected { border-color: #5B8A9A; box-shadow: 0 0 0 3px rgba(91,138,154,0.2), var(--shadow-md); }
+
+/* "Clicking the map sets" toggle on the dark input panel */
+.map-pick-group .radio-inline { color: inherit; margin-right: 12px; }
+.map-pick-group .shiny-options-group { margin-top: 2px; }

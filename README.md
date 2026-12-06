@@ -115,15 +115,21 @@ the hosted copy as a demo until the data moves to a hosted database.
 
 1. **Find places**: `geocode_location()` asks Nominatim (OpenStreetMap) for
    each place, limited to India.
-2. **Get routes**: `osrm_route_set()` asks OSRM for up to three alternative
-   roads and picks the *fastest*, *shortest* and *recommended* ones. Highway
-   vs. city driving is estimated from each route's average speed. If
-   `ORS_KEY` is set, OpenRouteService is tried first and its road-type data
-   is used instead. If both fail, a straight-line estimate is used.
+2. **Get routes**: type place names, or click the map to drop the origin and
+   destination (the box fills in with the nearest place name). The app
+   collects distinct road options from OpenRouteService (if `ORS_KEY` is
+   set) and OSRM's alternatives. If only one road comes back, it tries two
+   detours through points either side of the midpoint and keeps any that are
+   at most 30% longer. Highway vs. city driving comes from ORS road-type data
+   or, for OSRM, each route's average speed. If no road route is found, a
+   straight-line estimate is used.
 3. **Predict CO₂**: a Random Forest trained on `CO2_Emissions.csv` predicts
    g/km from engine size, cylinders, fuel type, fuel use, vehicle class and
    transmission (test RMSE ≈ 4 g/km, R² ≈ 0.995; see `plots/model_metrics.txt`).
-4. **Pick the eco route**: whichever of the three has the lowest predicted CO₂.
+4. **Pick the eco route**: the fastest, shortest and lowest-CO₂ roads each
+   get a card (one road can win several of these), and other roads found
+   fill the remaining cards as alternatives. Choose a route with its card or
+   by clicking its line on the map.
 5. **Score**: up to ±5 for how close your route is to the eco route, plus up to
    ±5 for how clean your vehicle is. Saved trips add to your leaderboard total.
 

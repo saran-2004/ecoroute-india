@@ -25,6 +25,13 @@ tabRouteUI <- function(ns) {
                                textInput(ns("destination"), label = NULL,
                                          placeholder = "e.g. Bandra, Mumbai")
                            ),
+                           div(class = "form-group map-pick-group",
+                               tags$label("Clicking the map sets"),
+                               radioButtons(ns("map_pick"), label = NULL, inline = TRUE,
+                                            choices = c("Origin" = "origin",
+                                                        "Destination" = "destination"),
+                                            selected = "origin")
+                           ),
                            div(class = "form-group",
                                tags$label("Vehicle Type"),
                                selectInput(ns("vehicle_type"), label = NULL, choices = VEHICLE_TYPES)
@@ -45,8 +52,9 @@ tabRouteUI <- function(ns) {
                            actionButton(ns("find_route_btn"), "Find Eco Routes",
                                         class = "btn-primary-eco btn-full"),
                            div(class = "map-hint",
-                               p("Enter Indian cities or landmarks. Routes are calculated
-            using real road distances.")
+                               p("Type Indian cities or landmarks, or click the map to
+            drop the origin and destination. Click a route line on the map, or
+            a route card, to choose it.")
                            )
                        )
                    ),
@@ -77,7 +85,74 @@ tabRouteServer <- function(input, output, session, session_state) {
   origin_geo     <- reactiveVal(NULL)
   dest_geo       <- reactiveVal(NULL)
   selected_route <- reactiveVal(NULL)
-  
+  picked         <- reactiveValues(origin = NULL, destination = NULL)
+
+  ROUTE_COLORS <- c(fastest = "#E8896A", shortest = "#D4A857", eco = "#2D5A30",
+                    alt1 = "#5B8A9A", alt2 = "#8A6FA8")
+
+  # Draws all three routes; the selected one (eco by default) is drawn on top
+  # and thicker. Each line has a layerId so clicking it selects that route.
+  draw_routes <- function(routes, selected_type = NULL) {
+    proxy <- leafletProxy("india_map") %>% clearGroup("routes")
+    focus <- if (is.null(selected_type)) "eco" else selected_type
+    types <- vapply(routes, function(r) r$type, character(1))
+    order <- c(setdiff(types, focus), focus)
+    for (t in order) {
+      r <- routes[[which(types == t)]]
+      if (is.null(r$polyline)) next
+      is_focus <- t == focus
+      proxy <- proxy %>%
+        addPolylines(lng = r$polyline[, 1], lat = r$polyline[, 2],
+                     layerId = t, group = "routes",
+                     color   = ROUTE_COLORS[[t]],
+                     weight  = if (is_focus) 6 else 4,
+                     opacity = if (is_focus) 0.9 else 0.5,
+                     # stop a line click from also counting as a map click
+                     options = pathOptions(bubblingMouseEvents = FALSE),
+                     label   = sprintf("%s — %s km, %s min (click to choose)",
+                                       r$label, r$distance, r$duration),
+                     highlightOptions = highlightOptions(weight = 8, opacity = 1,
+                                                         bringToFront = TRUE))
+    }
+    proxy
+  }
+
+  draw_point <- function(which, lat, lng, label) {
+    leafletProxy("india_map") %>%
+      removeMarker(which) %>%
+      addMarkers(lng = lng, lat = lat, layerId = which, group = "points",
+                 label = paste0(tools::toTitleCase(which), ": ", label))
+  }
+
+  select_route <- function(rt) {
+    routes <- route_data()
+    req(routes)
+    chosen <- Filter(function(r) r$type == rt, routes)
+    req(length(chosen) > 0)
+    selected_route(chosen[[1]])
+    draw_routes(routes, rt)
+  }
+
+  # Click on the map: drop the origin or destination there
+  observeEvent(input$india_map_click, {
+    click <- input$india_map_click
+    which <- input$map_pick %||% "origin"
+    label <- reverse_geocode(click$lat, click$lng)
+    picked[[which]] <- list(lat = click$lat, lng = click$lng, found = TRUE,
+                            label = label)
+    updateTextInput(session, which, value = label)
+    draw_point(which, click$lat, click$lng, label)
+    if (which == "origin") {
+      updateRadioButtons(session, "map_pick", selected = "destination")
+    }
+  })
+
+  # Click on a route line: choose that route
+  observeEvent(input$india_map_shape_click, {
+    id <- input$india_map_shape_click$id
+    if (!is.null(id) && id %in% names(ROUTE_COLORS)) select_route(id)
+  })
+
   # Base map
   output$india_map <- renderLeaflet({
     leaflet() %>%
@@ -101,7 +176,12 @@ tabRouteServer <- function(input, output, session, session_state) {
     withProgress(message = "Finding eco routes...", value = 0, {
       
       incProgress(0.2, detail = "Geocoding origin...")
-      og <- geocode_location(trimws(input$origin))
+      # Use the map-clicked point if the box still holds its label
+      from_pick <- function(which) {
+        p <- picked[[which]]
+        if (!is.null(p) && identical(trimws(input[[which]]), p$label)) p else NULL
+      }
+      og <- from_pick("origin") %||% geocode_location(trimws(input$origin))
       if (!og$found) {
         showNotification(
           "Could not find origin. Try a city name like 'Mumbai' or 'Delhi'.",
@@ -111,7 +191,7 @@ tabRouteServer <- function(input, output, session, session_state) {
       origin_geo(og)
       
       incProgress(0.2, detail = "Geocoding destination...")
-      dg <- geocode_location(trimws(input$destination))
+      dg <- from_pick("destination") %||% geocode_location(trimws(input$destination))
       if (!dg$found) {
         showNotification(
           "Could not find destination. Try a city name like 'Bangalore' or 'Chennai'.",
@@ -142,25 +222,14 @@ tabRouteServer <- function(input, output, session, session_state) {
       )
       route_data(routes)
       
+      draw_point("origin", og$lat, og$lng, trimws(input$origin))
+      draw_point("destination", dg$lat, dg$lng, trimws(input$destination))
       leafletProxy("india_map") %>%
-        clearMarkers() %>%
-        clearShapes() %>%
-        addMarkers(lng = og$lng, lat = og$lat,
-                   popup = paste0("<b>Origin:</b> ", trimws(input$origin))) %>%
-        addMarkers(lng = dg$lng, lat = dg$lat,
-                   popup = paste0("<b>Destination:</b> ", trimws(input$destination))) %>%
         fitBounds(
           lng1 = min(og$lng, dg$lng) - 0.5, lat1 = min(og$lat, dg$lat) - 0.5,
           lng2 = max(og$lng, dg$lng) + 0.5, lat2 = max(og$lat, dg$lat) + 0.5
         )
-      
-      eco_route <- routes[[3]]
-      if (!is.null(eco_route$polyline)) {
-        poly <- eco_route$polyline
-        leafletProxy("india_map") %>%
-          addPolylines(lng = poly[,1], lat = poly[,2],
-                       color = "#2D5A30", weight = 4, opacity = 0.7)
-      }
+      draw_routes(routes)
     })
     
   })
@@ -170,7 +239,8 @@ tabRouteServer <- function(input, output, session, session_state) {
     if (is.null(routes)) return(NULL)
     
     sel        <- selected_route()
-    icon_label <- list(fastest = "\u26A1", shortest = "\U0001F4CD", eco = "\U0001F33F")
+    icon_label <- list(fastest = "\u26A1", shortest = "\U0001F4CD", eco = "\U0001F33F",
+                       alt1 = "\U0001F6E3", alt2 = "\U0001F6E3")
     ns         <- session$ns
     
     card_class <- function(type) {
@@ -237,27 +307,11 @@ tabRouteServer <- function(input, output, session, session_state) {
   # Route selection handlers are registered once per session. Registering them
   # inside an observe() added a fresh copy on every search, so one click ran
   # several times after a few searches.
-  for (route_type in c("fastest", "shortest", "eco")) {
+  for (route_type in names(ROUTE_COLORS)) {
     local({
       rt <- route_type
       observeEvent(input[[paste0("select_", rt)]], {
-        routes <- route_data()
-        req(routes)
-        chosen <- Filter(function(r) r$type == rt, routes)[[1]]
-        selected_route(chosen)
-
-        if (!is.null(chosen$polyline)) {
-          poly  <- chosen$polyline
-          color <- switch(rt,
-                          fastest  = "#E8896A",
-                          shortest = "#D4A857",
-                          eco      = "#2D5A30"
-          )
-          leafletProxy("india_map") %>%
-            clearShapes() %>%
-            addPolylines(lng = poly[,1], lat = poly[,2],
-                         color = color, weight = 5, opacity = 0.8)
-        }
+        select_route(rt)
       }, ignoreInit = TRUE, ignoreNULL = TRUE)
     })
   }
@@ -299,7 +353,10 @@ tabRouteServer <- function(input, output, session, session_state) {
     
     route_data(NULL)
     selected_route(NULL)
-    
+    picked$origin <- NULL
+    picked$destination <- NULL
+    updateRadioButtons(session, "map_pick", selected = "origin")
+
     leafletProxy("india_map") %>%
       clearMarkers() %>%
       clearShapes() %>%

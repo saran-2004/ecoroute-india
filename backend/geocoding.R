@@ -3,6 +3,25 @@
 # Nominatim geocoding (India only)
 # =============================================================================
 
+# Turns a map click into a short place name (falls back to coordinates).
+reverse_geocode <- function(lat, lng) {
+  fallback <- sprintf("%.4f, %.4f", lat, lng)
+  tryCatch({
+    res <- GET(
+      "https://nominatim.openstreetmap.org/reverse",
+      query = list(lat = lat, lon = lng, format = "json", zoom = 14),
+      add_headers(`User-Agent` = "EcoRouteIndia/1.0 (shiny-app)"),
+      timeout(10)
+    )
+    if (status_code(res) != 200) return(fallback)
+    r <- content(res, as = "parsed")
+    if (is.null(r$display_name)) return(fallback)
+    # Keep the first three parts, e.g. "Adyar, Chennai, Tamil Nadu"
+    parts <- trimws(strsplit(r$display_name, ",")[[1]])
+    paste(head(parts, 3), collapse = ", ")
+  }, error = function(e) fallback)
+}
+
 geocode_location <- function(place_text) {
   message(sprintf("[GEO] Geocoding: '%s'", place_text))
   tryCatch({
