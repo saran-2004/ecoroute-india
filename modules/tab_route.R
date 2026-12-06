@@ -164,8 +164,6 @@ tabRouteServer <- function(input, output, session, session_state) {
     
   })
   
-  # EVERYTHING BELOW THIS IS UNCHANGED FROM YOUR ORIGINAL FILE
-  
   output$route_results_ui <- renderUI({
     routes <- route_data()
     if (is.null(routes)) return(NULL)
@@ -235,37 +233,34 @@ tabRouteServer <- function(input, output, session, session_state) {
     
   })
   
-  observe({
-    routes <- route_data()
-    if (is.null(routes)) return()
-    
-    for (route_type in c("fastest", "shortest", "eco")) {
-      local({
-        rt <- route_type
-        observeEvent(input[[paste0("select_", rt)]], {
-          routes <- route_data()
-          req(routes)
-          chosen <- Filter(function(r) r$type == rt, routes)[[1]]
-          selected_route(chosen)
-          
-          if (!is.null(chosen$polyline)) {
-            poly  <- chosen$polyline
-            color <- switch(rt,
-                            fastest  = "#E8896A",
-                            shortest = "#D4A857",
-                            eco      = "#2D5A30"
-            )
-            leafletProxy("india_map") %>%
-              clearShapes() %>%
-              addPolylines(lng = poly[,1], lat = poly[,2],
-                           color = color, weight = 5, opacity = 0.8)
-          }
-        }, ignoreInit = TRUE, ignoreNULL = TRUE)
-      })
-    }
-    
-  })
-  
+  # Route selection handlers are registered once per session. Registering them
+  # inside an observe() added a fresh copy on every search, so one click ran
+  # several times after a few searches.
+  for (route_type in c("fastest", "shortest", "eco")) {
+    local({
+      rt <- route_type
+      observeEvent(input[[paste0("select_", rt)]], {
+        routes <- route_data()
+        req(routes)
+        chosen <- Filter(function(r) r$type == rt, routes)[[1]]
+        selected_route(chosen)
+
+        if (!is.null(chosen$polyline)) {
+          poly  <- chosen$polyline
+          color <- switch(rt,
+                          fastest  = "#E8896A",
+                          shortest = "#D4A857",
+                          eco      = "#2D5A30"
+          )
+          leafletProxy("india_map") %>%
+            clearShapes() %>%
+            addPolylines(lng = poly[,1], lat = poly[,2],
+                         color = color, weight = 5, opacity = 0.8)
+        }
+      }, ignoreInit = TRUE, ignoreNULL = TRUE)
+    })
+  }
+
   observeEvent(input$cancel_route_btn, {
     selected_route(NULL)
   }, ignoreNULL = TRUE)
